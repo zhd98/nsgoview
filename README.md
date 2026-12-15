@@ -22,15 +22,12 @@ Windows 上高速、好看的图片和视频查看器。基于 [NSGo](https://gi
 1. 触发：push 到 `main`，或手动 `workflow_dispatch`，或推 tag `v*`
 2. 产物：`nshview-windows-x64-portable.zip`（解压即用，免安装）；推 tag 时同时发 GitHub Release
 
-本地构建（可选，需 Go 1.27+）：
+本地构建（可选，需 Go 1.27.5+，nsgo 版本由 `go.mod` 锁定为 v0.6.0）：
 
 ```powershell
-go install github.com/nsgo-dev/nsgo/cmd/nsgo@latest
-nsgo build -target windows_x64   # 产物在 dist\nshview-<version>-windows_x64\
-nsgo dev                           # 本地热重载运行
+go tool nsgo build -target windows_x64   # 产物在 dist\nshview-<version>-windows_x64\
+go tool nsgo dev                          # 本地热重载运行
 ```
-
-注意：`go.mod` 里 nsgo 目前锁的是占位版本 `v0.0.0`，首次本地或 CI 构建前需要先跑一次 `go get github.com/nsgo-dev/nsgo@latest && go mod tidy` 把 `go.sum` 和真实版本写进去；Actions 里也可以改成先 tidy 再 build（见 workflow 里的安装步骤）。
 
 ## 结构
 

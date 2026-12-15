@@ -25,18 +25,14 @@ jobs:
           go-version-file: go.mod
           cache: true
 
-      - name: Install nsgo tool and pin module
+      - name: Show nsgo version
         shell: pwsh
-        run: |
-          go install github.com/nsgo-dev/nsgo/cmd/nsgo@latest
-          & "$env:USERPROFILE\go\bin\nsgo.exe" version
-          go get github.com/nsgo-dev/nsgo@latest
-          go mod tidy
+        run: go tool nsgo version
 
       - name: Build windows_x64 package
         shell: pwsh
         run: |
-          & "$env:USERPROFILE\go\bin\nsgo.exe" build -target windows_x64
+          go tool nsgo build -target windows_x64
           Get-ChildItem -Recurse dist | Select-Object FullName, Length | Format-Table -AutoSize | Out-String -Width 300 | Write-Host
 
       - name: Pack portable zip

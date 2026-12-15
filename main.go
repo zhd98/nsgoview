@@ -6,6 +6,7 @@ package main
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -193,7 +194,7 @@ func (v *viewer) deleteCurrent(cx *core.Scope) {
 func App(app *core.Scope) {
 	v := &viewer{
 		app:       app,
-		items:     core.NewSignal(app, []media.Item{}),
+		items:     core.NewSignalFunc(app, []media.Item{}, slices.Equal),
 		index:     core.NewSignal(app, 0),
 		zoom:      core.NewSignal(app, float32(0)),
 		panX:      core.NewSignal(app, float32(0)),
@@ -344,13 +345,13 @@ func (v *viewer) toolbar(cx *core.Scope) core.Node {
 			}
 		},
 		Children: []core.Node{
-			ui.Button{Text: "打开", Icon: func() *core.SVG { return lucide.FolderOpen }, OnPress: v.pickFiles, TestID: "open"},
-			ui.Button{Text: "文件夹", Icon: func() *core.SVG { return lucide.FolderOpen }, OnPress: v.pickDir, TestID: "open-dir"},
+			ui.Button{Text: "打开", Icon: lucide.FolderOpen, OnPress: v.pickFiles, TestID: "open"},
+			ui.Button{Text: "文件夹", Icon: lucide.FolderOpen, OnPress: v.pickDir, TestID: "open-dir"},
 			core.View{Style: core.Style{Width: core.Pt(8)}},
-			ui.IconButton{Icon: func() *core.SVG { return lucide.ChevronLeft }, Label: "上一张", Tooltip: func() string { return "上一张 (←)" }, OnPress: v.prev, TestID: "prev", Disabled: func() bool { return v.index.Get() <= 0 }},
-			ui.IconButton{Icon: func() *core.SVG { return lucide.ChevronRight }, Label: "下一张", Tooltip: func() string { return "下一张 (→)" }, OnPress: v.next, TestID: "next", Disabled: func() bool { return v.index.Get() >= len(v.items.Get())-1 }},
+			ui.IconButton{Icon: lucide.ChevronLeft, Label: "上一张", Tooltip: func() string { return "上一张 (←)" }, OnPress: v.prev, TestID: "prev", Disabled: func() bool { return v.index.Get() <= 0 }},
+			ui.IconButton{Icon: lucide.ChevronRight, Label: "下一张", Tooltip: func() string { return "下一张 (→)" }, OnPress: v.next, TestID: "next", Disabled: func() bool { return v.index.Get() >= len(v.items.Get())-1 }},
 			core.View{Style: core.Style{Width: core.Pt(8)}},
-			ui.Button{Text: "适应", Icon: func() *core.SVG { return lucide.Maximize }, OnPress: v.fitZoom, TestID: "fit"},
+			ui.Button{Text: "适应", Icon: lucide.Maximize, OnPress: v.fitZoom, TestID: "fit"},
 			ui.Button{TextFunc: func() string {
 				z := v.zoom.Get()
 				if z == 0 {
@@ -358,13 +359,13 @@ func (v *viewer) toolbar(cx *core.Scope) core.Node {
 				}
 				return fmt.Sprintf("%d%%", int(z*100+0.5))
 			}, OnPress: func() { v.zoom.Set(1) }, TestID: "zoom-label"},
-			ui.IconButton{Icon: func() *core.SVG { return lucide.ZoomOut }, Label: "缩小", Tooltip: func() string { return "缩小 (-)" }, OnPress: v.zoomOut, TestID: "zoom-out"},
-			ui.IconButton{Icon: func() *core.SVG { return lucide.ZoomIn }, Label: "放大", Tooltip: func() string { return "放大 (+)" }, OnPress: v.zoomIn, TestID: "zoom-in"},
+			ui.IconButton{Icon: lucide.ZoomOut, Label: "缩小", Tooltip: func() string { return "缩小 (-)" }, OnPress: v.zoomOut, TestID: "zoom-out"},
+			ui.IconButton{Icon: lucide.ZoomIn, Label: "放大", Tooltip: func() string { return "放大 (+)" }, OnPress: v.zoomIn, TestID: "zoom-in"},
 			core.View{Style: core.Style{FlexGrow: 1}},
-			ui.IconButton{Icon: func() *core.SVG { return lucide.RotateCcw }, Label: "逆时针旋转", Tooltip: func() string { return "逆时针旋转 (Shift+R)" }, OnPress: v.rotateCCW, TestID: "rot-ccw"},
-			ui.IconButton{Icon: func() *core.SVG { return lucide.RotateCw }, Label: "顺时针旋转", Tooltip: func() string { return "顺时针旋转 (R)" }, OnPress: v.rotateCW, TestID: "rot-cw"},
-			ui.IconButton{Icon: func() *core.SVG { return lucide.Info }, Label: "直方图", Tooltip: func() string { return "直方图 (H)" }, OnPress: func() { v.showHist.Set(!v.showHist.GetUntracked()) }, TestID: "hist-toggle", Selected: func() bool { return v.showHist.Get() }},
-			ui.IconButton{Icon: func() *core.SVG { return lucide.Maximize }, Label: "全屏", Tooltip: func() string { return "全屏 (F)" }, OnPress: func() { desktop.ToggleFullScreen(cx) }, TestID: "fullscreen"},
+			ui.IconButton{Icon: lucide.RotateCcw, Label: "逆时针旋转", Tooltip: func() string { return "逆时针旋转 (Shift+R)" }, OnPress: v.rotateCCW, TestID: "rot-ccw"},
+			ui.IconButton{Icon: lucide.RotateCw, Label: "顺时针旋转", Tooltip: func() string { return "顺时针旋转 (R)" }, OnPress: v.rotateCW, TestID: "rot-cw"},
+			ui.IconButton{Icon: lucide.Info, Label: "直方图", Tooltip: func() string { return "直方图 (H)" }, OnPress: func() { v.showHist.Set(!v.showHist.GetUntracked()) }, TestID: "hist-toggle", Selected: func() bool { return v.showHist.Get() }},
+			ui.IconButton{Icon: lucide.Maximize, Label: "全屏", Tooltip: func() string { return "全屏 (F)" }, OnPress: func() { desktop.ToggleFullScreen(cx) }, TestID: "fullscreen"},
 			core.View{Style: core.Style{Width: core.Pt(8)}},
 			caption("nshview"),
 		},
@@ -392,14 +393,14 @@ func (v *viewer) emptyState(cx *core.Scope) core.Node {
 			}
 		},
 		Children: []core.Node{
-			core.Icon{SVG: lucide.Image, Style: core.Style{Width: core.Pt(56), Height: core.Pt(56), Color: colors.Faint()}},
+			core.Icon{SVGFunc: lucide.Image, Style: core.Style{Width: core.Pt(56), Height: core.Pt(56), Color: colors.Faint()}},
 			core.Text{Content: "打开图片或视频开始浏览", StyleFunc: func() core.Style {
 				return ui.TypeHeading.Merge(core.Style{Color: colors.Text()})
 			}},
 			core.Text{Content: "支持 PNG / JPG / GIF / WebP / BMP / TIFF / AVIF / HEIC / SVG 等图片，以及 MP4 / MKV / WebM / MOV / AVI 等视频。把文件或文件夹拖到窗口上即可打开。", StyleFunc: func() core.Style {
 				return ui.TypeCaption.Merge(core.Style{Color: colors.Muted(), TextAlign: core.TextAlignCenter})
 			}},
-			ui.Button{Text: "打开文件", Icon: func() *core.SVG { return lucide.FolderOpen }, OnPress: v.pickFiles, TestID: "empty-open"},
+			ui.Button{Text: "打开文件", Icon: lucide.FolderOpen, OnPress: v.pickFiles, TestID: "empty-open"},
 		},
 	}
 }
@@ -632,7 +633,6 @@ func (v *viewer) thumbStrip(cx *core.Scope) core.Node {
 		return core.View{Style: core.Style{Height: core.Pt(0)}}
 	}
 	colors := ui.ColorsOf(cx)
-	idx := v.index.Get()
 	var thumbs []core.Node
 	for i, it := range items {
 		i, it := i, it
@@ -642,7 +642,7 @@ func (v *viewer) thumbStrip(cx *core.Scope) core.Node {
 				Style: core.Style{Width: core.Pt(104), Height: core.Pt(64), AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter,
 					Background: colors.Inset(), CornerRadius: 6},
 				Children: []core.Node{
-					core.Icon{SVG: lucide.Film, Style: core.Style{Width: core.Pt(24), Height: core.Pt(24), Color: colors.Muted()}},
+					core.Icon{SVGFunc: lucide.Film, Style: core.Style{Width: core.Pt(24), Height: core.Pt(24), Color: colors.Muted()}},
 				},
 			}
 		} else {
