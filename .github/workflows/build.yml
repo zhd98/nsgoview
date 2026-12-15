@@ -1,0 +1,67 @@
+name: Build nshview (Windows portable)
+
+# Push to main: build the portable zip as a workflow artifact.
+# Push a tag v*: build and publish a GitHub Release with the zip attached.
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    name: Windows x64 portable
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Install nsgo tool and pin module
+        shell: pwsh
+        run: |
+          go install github.com/nsgo-dev/nsgo/cmd/nsgo@latest
+          & "$env:USERPROFILE\go\bin\nsgo.exe" version
+          go get github.com/nsgo-dev/nsgo@latest
+          go mod tidy
+
+      - name: Build windows_x64 package
+        shell: pwsh
+        run: |
+          & "$env:USERPROFILE\go\bin\nsgo.exe" build -target windows_x64
+          Get-ChildItem -Recurse dist | Select-Object FullName, Length | Format-Table -AutoSize | Out-String -Width 300 | Write-Host
+
+      - name: Pack portable zip
+        shell: pwsh
+        run: |
+          $pkg = Get-ChildItem dist -Directory | Where-Object { $_.Name -like "*-windows_x64" } | Select-Object -First 1
+          if (-not $pkg) { throw "package dir not found under dist/" }
+          $zip = "nshview-windows-x64-portable.zip"
+          if (Test-Path $zip) { Remove-Item $zip }
+          Compress-Archive -Path "$($pkg.FullName)\*" -DestinationPath $zip -CompressionLevel Optimal
+          Get-Item $zip | Select-Object FullName, Length | Format-List | Out-String | Write-Host
+          "ZIP=$zip" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: nshview-windows-x64-portable
+          path: nshview-windows-x64-portable.zip
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish release (tags only)
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create $env:GITHUB_REF_NAME --title "nshview $env:GITHUB_REF_NAME" --generate-notes nshview-windows-x64-portable.zip
