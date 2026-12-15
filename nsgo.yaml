@@ -15,6 +15,6 @@ build:
 # File types the app registers for (Windows file associations in the installer).
 file_types:
   - extensions: [png, jpg, jpeg, gif, webp, bmp, tif, tiff, ico, cur, avif, heic, heif, jxl, svg, apng, jfif, pnm, pgm, ppm, qoi, hdr, exr, dds, tga, pcx, xbm, xpm]
-    description: Images
+    name: Image
   - extensions: [mp4, mov, mkv, webm, avi, wmv, mpg, mpeg, m4v, 3gp, 3g2, ts, m2ts, mts, flv, f4v, asf, rmvb, vob, ogv]
-    description: Videos
+    name: Video
